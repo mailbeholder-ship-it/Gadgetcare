@@ -440,7 +440,16 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(255,87,34,.13)
     return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   }
   function makeBookingCode() {
-    return 'FX-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,6).toUpperCase();
+    // Gunakan sumber acak kriptografis agar kode booking lebih sulit ditebak.
+    const bytes = new Uint8Array(6);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      // Fallback untuk browser lama; kode tetap unik berkat komponen waktu.
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    const randomPart = Array.from(bytes, value => value.toString(36).padStart(2, '0')).join('').toUpperCase();
+    return 'FX-' + Date.now().toString(36).toUpperCase() + randomPart;
   }
   function setLocation(lat, lng, accuracy) {
     $('latitude').value = String(lat); $('longitude').value = String(lng);$('coordinates').textContent = `Latitude: ${lat.toFixed(6)} | Longitude: ${lng.toFixed(6)}${accuracy ? ' | Akurasi ±' + Math.round(accuracy) + ' m' : ''}`;
