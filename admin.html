@@ -335,7 +335,7 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25),0 5px
  </div>
 </div>
 <div class="gc-view" data-gc-panel="contacts"><div class="gc-extra-card"><h2>Kontak Masuk</h2><p class="muted small">Daftar kontak pelanggan dari booking. Pesan WhatsApp tidak tersedia otomatis tanpa integrasi WhatsApp Business API.</p><div id="gcContactList">Memuat kontak...</div></div></div>
-<div class="gc-view" data-gc-panel="planning"><div class="gc-extra-card"><h2>Perencanaan & Perubahan Data</h2><p class="muted small">Kelola harga, keterangan kerusakan, status servis, pembayaran, dan nota melalui daftar booking di bawah.</p></div><section class="panel" id="gcBookingPanel"><div class="section-head"><div><h2>Pesanan pelanggan</h2><p class="muted small">Perbarui status, harga dan pembayaran dari sini.</p></div></div>
+<div class="gc-view" data-gc-panel="planning"><div class="gc-extra-card"><h2>Perencanaan & Perubahan Data</h2><p class="muted small">Kelola harga, keterangan kerusakan, status servis, pembayaran, dan nota melalui daftar booking di bawah.</p></div><section class="panel" id="gcBookingPanel"><div class="section-head"><div><h2>Pesanan pelanggan</h2><p class="muted small">Perbarui status, harga dan pembayaran dari sini.</p></div><button type="button" class="secondary" id="gcExportBookings">⬇ Ekspor CSV</button></div>
 <div class="toolbar"><input id="search" placeholder="Cari kode, nama, nomor HP..."><select id="statusFilter"><option value="">Semua status servis</option><option>Menunggu</option><option>Dikonfirmasi</option><option>Teknisi Berangkat</option><option>Sedang Diperbaiki</option><option>Selesai</option></select><select id="paymentFilter"><option value="">Semua pembayaran</option><option value="Belum Dibayar">Belum Dibayar</option><option value="Menunggu">Menunggu</option><option value="Dibayar">Dibayar</option><option value="Gagal">Gagal</option></select></div>
 <p id="bookingMessage" class="message" role="status"></p><div id="bookingList"><div class="empty">Memuat booking…</div></div></section></div>
 
@@ -511,7 +511,33 @@ async function loadHours(){
   if(error){message("hoursMessage","Belum bisa memuat pengaturan. Pastikan SQL site_settings sudah dijalankan di Supabase. "+error.message);return}
   const hours=data?.opening_hours||{days:[1,2,3,4,5,6],open_time:"09:00",close_time:"17:00"};
   document.querySelectorAll(".dayCheck").forEach(c=>c.checked=(hours.days||[]).includes(Number(c.value)));
-  $("openTime").value=hours.open_time||"09:00";$("closeTime").value=hours.close_time||"17:00";$("manualClosed").checked=!!data?.is_closed;gcWorkStatus=data?.is_closed?"Libur":"Aktif";gcRenderWork();
+  $("openTime").value=hours.open_time||"09:00";$("closeTime").value=hours.close_time||"17:00";$("manualClosed").checked=!!data?.is_closed;gcWorkStatus=data?.is_closed?"Libur":"Aktif";function gcExportBookings(){
+  const q=$("search").value.toLowerCase().trim(),sf=$("statusFilter").value,pf=$("paymentFilter").value;
+  const rows=bookings.filter(b=>(!q||[b.booking_code,b.customer_name,b.phone,b.device,b.damage,b.address].join(" ").toLowerCase().includes(q))&&(!sf||b.status===sf)&&(!pf||b.payment_status===pf));
+  if(!rows.length){message("bookingMessage","Tidak ada booking untuk diekspor.");return}
+  const columns=[
+    ["Kode Booking","booking_code"],["Nama Pelanggan","customer_name"],["WhatsApp","phone"],
+    ["Perangkat","device"],["Kerusakan","damage"],["Keterangan","description"],["Alamat","address"],
+    ["Status Servis","status"],["Estimasi Harga","estimated_price"],["Total Harga","total_price"],
+    ["Status Pembayaran","payment_status"],["Metode Pembayaran","payment_method"],
+    ["Nama Teknisi","technician_name"],["WhatsApp Teknisi","technician_phone"],
+    ["Jadwal Kunjungan","scheduled_at"],["Catatan Jadwal","schedule_notes"],["Tanggal Booking","created_at"]
+  ];
+  const csvCell=value=>{
+    let s=value==null?"":String(value);
+    if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;
+    return '"'+s.replace(/"/g,'""')+'"';
+  };
+  const lines=[columns.map(x=>csvCell(x[0])).join(","),...rows.map(b=>columns.map(x=>csvCell(b[x[1]])).join(","))];
+  const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="fixiogadget-booking-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  message("bookingMessage",rows.length+" booking berhasil diekspor ke CSV.",true);
+}
+$("gcExportBookings").addEventListener("click",gcExportBookings);
+
+gcRenderWork();
   message("hoursMessage",data?"Pengaturan berhasil dimuat.":"Belum ada pengaturan tersimpan. Atur jam lalu tekan Simpan.",true);
 }
 $("hoursForm").addEventListener("submit",async e=>{
