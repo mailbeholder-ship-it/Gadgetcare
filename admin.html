@@ -525,7 +525,7 @@ async function loadHours(){
   ];
   const csvCell=value=>{
     let s=value==null?"":String(value);
-    if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;
+    if(/^[=+@-]/.test(s))s="'"+s;
     return '"'+s.replace(/"/g,'""')+'"';
   };
   const lines=[columns.map(x=>csvCell(x[0])).join(","),...rows.map(b=>columns.map(x=>csvCell(b[x[1]])).join(","))];
