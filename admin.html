@@ -529,7 +529,7 @@ async function loadHours(){
     return '"'+s.replace(/"/g,'""')+'"';
   };
   const lines=[columns.map(x=>csvCell(x[0])).join(","),...rows.map(b=>columns.map(x=>csvCell(b[x[1]])).join(","))];
-  const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="fixiogadget-booking-"+new Date().toISOString().slice(0,10)+".csv";
   document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
